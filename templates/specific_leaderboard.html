@@ -216,27 +216,28 @@
                         </tr>
                     </thead>
                     <tbody>
-                                    {% for rank, model in leaderboard_data[dataset].items() %}
-                                    <tr class="model-row" data-model="{{ model.model_name.lower() }}">
+                                    {# leaderboard_data[dataset] 的结构为 { model_name: {score, raw_score, date, ...} } #}
+                                    {% for model_name, info in leaderboard_data[dataset].items() %}
+                                    <tr class="model-row" data-model="{{ model_name|lower }}">
                                         <td>
-                                            {% if rank == 1 %}
-                                                <span class="score-badge score-gold">{{ rank }}</span>
-                                            {% elif rank == 2 %}
-                                                <span class="score-badge score-silver">{{ rank }}</span>
-                                            {% elif rank == 3 %}
-                                                <span class="score-badge score-bronze">{{ rank }}</span>
+                                            {% if loop.index == 1 %}
+                                                <span class="score-badge score-gold">{{ loop.index }}</span>
+                                            {% elif loop.index == 2 %}
+                                                <span class="score-badge score-silver">{{ loop.index }}</span>
+                                            {% elif loop.index == 3 %}
+                                                <span class="score-badge score-bronze">{{ loop.index }}</span>
                                             {% else %}
-                                                <span class="score-badge bg-secondary">{{ rank }}</span>
+                                                <span class="score-badge bg-secondary">{{ loop.index }}</span>
                                             {% endif %}
                                         </td>
                                         <td>
-                                            <div class="model-name {% if rank == 1 %}first-place{% endif %}">{{ model.model_name }}</div>
+                                            <div class="model-name {% if loop.index == 1 %}first-place{% endif %}">{{ model_name }}</div>
                                         </td>
                                         <td>
-                                            <span class="score-badge bg-primary">{{ "%.2f"|format(model.score) }}</span>
+                                            <span class="score-badge bg-primary">{{ "%.2f"|format(info.score) }}</span>
                                         </td>
                                         <td>
-                                            <div class="model-date">{{ model.date }}</div>
+                                            <div class="model-date">{{ info.date }}</div>
                                         </td>
                         </tr>
                         {% endfor %}

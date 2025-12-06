@@ -154,7 +154,7 @@ class ConversationAPI:
             try:
                 load_dotenv()
                 url = self.api_base + "/chat/completions"
-                print(url)
+                print(f"[DEBUG API] Request URL: {url}", flush=True)
                 session = requests.Session()
                 session.proxies = {'http': None, 'https': None}
                 session.trust_env = False
@@ -209,21 +209,37 @@ class ConversationAPI:
                     "Content-Type": "application/json"
                 }
                 
+                # 打印请求信息摘要
+                print(f"[DEBUG API] Model: {self.model_name}", flush=True)
+                if len(self.user_prompt) > 100:
+                    print(f"[DEBUG API] User Prompt (first 100 chars): {self.user_prompt[:100]}...", flush=True)
+                else:
+                    print(f"[DEBUG API] User Prompt: {self.user_prompt}", flush=True)
+
                 response = session.post(url, headers=headers, json=payload, timeout=3000)
                 #print(response.json())
                 
+                print(f"[DEBUG API] Response Status Code: {response.status_code}", flush=True)
+
                 if response.status_code == 200:
                     response_data = response.json()
                     #print(response_data)
                     if 'error' in response_data:
-                        print("Error: ", response_data)
+                        print(f"[DEBUG API] Error in response data: {response_data}", flush=True)
                         return "Neglected"
                     else:
                         assistant_message = response_data['choices'][0]['message']['content']
                         #print("Assistant Message: ", assistant_message)
                         if assistant_message == None:
-                            print("Assistant Message is None: ", response_data)
+                            print(f"[DEBUG API] Assistant Message is None: {response_data}", flush=True)
                             return "Neglected"
+                        
+                        # 打印响应摘要
+                        if len(assistant_message) > 100:
+                            print(f"[DEBUG API] Assistant Message (first 100 chars): {assistant_message[:100]}...", flush=True)
+                        else:
+                            print(f"[DEBUG API] Assistant Message: {assistant_message}", flush=True)
+
                         if self.enable_history:
                             # 多轮对话：保存助手回复到历史记录
                             self.conversation_history[self.conversation_id].append({
@@ -233,6 +249,7 @@ class ConversationAPI:
                         
                         return assistant_message
                 else:
+                    print(f"[DEBUG API] Request failed with status code {response.status_code}, retrying...", flush=True)
                     retry_count += 1
                     if retry_count < max_retries:
                         time.sleep(2)
@@ -305,4 +322,4 @@ class ConversationAPI:
         self.conversation_history[self.conversation_id].append({
             "role": role,
             "content": content
-        }) 
+        })

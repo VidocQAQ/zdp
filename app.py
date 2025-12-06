@@ -811,18 +811,16 @@ def run_evaluation():
         workers = 32
     
     # 生成business_id
+    current_timestamp = datetime.now().strftime("%Y%m%d%H%M%S")
     if evaluation_mode == "automatic":
-        # automatic模式下不预先生成business_id，让评估模块自己生成
-        business_id = None
+        # automatic模式下也生成business_id，以便跟踪结果文件
+        safe_model = sanitize_filename(model_name)
+        business_id = f"{dataset}_{safe_model}_{current_timestamp}"
     else:
-        business_id = f"{dataset}_manual_{int(time.time())}"
+        business_id = f"{dataset}_manual_{current_timestamp}"
     
     # 为任务生成唯一ID
-    if business_id is not None:
-        task_id = business_id
-    else:
-        # automatic模式下生成临时task_id
-        task_id = f"{dataset}_{model_name}_{int(time.time())}"
+    task_id = business_id
     
     # 自动检测或使用指定的评估类型
     if evaluation_type == "auto":
@@ -919,6 +917,8 @@ def run_evaluation():
                 stdout=subprocess.PIPE,
                 stderr=subprocess.PIPE,
                 text=True,
+                encoding='utf-8',  # 强制使用UTF-8编码
+                errors='replace',  # 遇到无法解码的字符替换处理，防止报错
                 bufsize=1,
                 env={**os.environ, "PYTHONUNBUFFERED": "1"}
             )
@@ -934,6 +934,10 @@ def run_evaluation():
             def read_output(stream_type):
                 stream = process.stdout if stream_type == "stdout" else process.stderr
                 for line in iter(stream.readline, ''):
+                    
+                    # 打印子进程输出到主进程控制台
+                    sys.stdout.write(line)
+                    sys.stdout.flush()
                     if stream_type == "stderr":
                         stderr_lines.append(line)
                     
@@ -1254,4 +1258,5 @@ if __name__ == '__main__':
     # 启动排行榜更新后台线程
     start_leaderboard_update_thread()
     # 启动Flask应用
-    app.run(host='0.0.0.0', debug=False, port=1984)
+    # 修改端口以避免冲突
+    app.run(host='0.0.0.0', debug=False, port=5001)

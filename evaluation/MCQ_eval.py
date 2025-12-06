@@ -24,14 +24,6 @@ from dotenv import load_dotenv
 import re
 from datetime import datetime
 
-# 添加MySQL数据库支持
-from src.database.mysql_db import (
-    save_evaluation_result, 
-    load_evaluation_result,
-    save_evaluation_score, 
-    load_evaluation_score,
-    initialize_database
-)
 
 
 def sanitize_filename(filename):
@@ -419,8 +411,8 @@ def write_json_file(data, file_path, business_id=None, dataset_name=None, model_
             json.dump(data, f, ensure_ascii=False, indent=4)
         
         # 同时保存到数据库
-        if business_id and dataset_name and model_name:
-            save_evaluation_result(business_id, dataset_name, model_name, data)
+        # if business_id and dataset_name and model_name:
+        #     save_evaluation_result(business_id, dataset_name, model_name, data)
         
         return True
     except Exception as e:
@@ -435,13 +427,14 @@ def read_json_file(file_path, business_id=None):
                 return json.load(f)
         elif business_id:
             # 如果文件不存在，尝试从数据库加载
-            return load_evaluation_result(business_id)
+            # return load_evaluation_result(business_id)
+            pass
         return None
     except Exception as e:
         print(f"读取JSON文件时出错: {str(e)}")
         # 如果文件读取失败，尝试从数据库加载
-        if business_id:
-            return load_evaluation_result(business_id)
+        # if business_id:
+        #     return load_evaluation_result(business_id)
         return None
 
 
@@ -566,19 +559,22 @@ def evaluate_all_mcq_automatic(
         print(f"[DEBUG MCQ_eval] Search pattern: {pattern}")
         matching_files = glob.glob(pattern)
         if not matching_files:
-            raise FileNotFoundError(f"找不到business_id为{business_id}的结果文件")
-        # 如果找到多个匹配文件，使用第一个
-        if len(matching_files) > 1:
-            print(f"找到多个匹配文件，使用第一个: {matching_files[0]}")
-        # 使用实际找到的文件路径
-        result_file = matching_files[0]
+            # 修改点：如果没找到文件，使用指定的business_id作为新任务创建文件，而不是报错
+            result_file = f"results/{user_id}/{business_id}_result.json"
+            print(f"[DEBUG MCQ_eval] File not found, creating new task with provided ID: {result_file}")
+        else:
+            # 如果找到多个匹配文件，使用第一个
+            if len(matching_files) > 1:
+                print(f"找到多个匹配文件，使用第一个: {matching_files[0]}")
+            # 使用实际找到的文件路径
+            result_file = matching_files[0]
     
     # 确定business_id后再进行打乱
     choices, answers = shuffle_and_convert(dataset, shuffle=True, seed=business_id)
     #print(answers)
     
     # 初始化数据库
-    initialize_database()
+    # initialize_database()
     
     existing_results = read_json_file(result_file, business_id)
     if not existing_results:
@@ -729,8 +725,8 @@ def calculate_valid_ratio_and_score(result_file, answers, accuracy_file, questio
     
     # 同时保存到文件和数据库
     write_json_file(accuracy_data, accuracy_file)
-    if business_id and dataset_name and model_name:
-        save_evaluation_score(business_id, dataset_name, model_name, score)
+    # if business_id and dataset_name and model_name:
+    #     save_evaluation_score(business_id, dataset_name, model_name, score)
     
     return valid_ratio, score
 
